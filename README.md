@@ -1,5 +1,17 @@
 # ProjectDistillPlugins
 
+## 场景切换与加载画面
+
+`USceneTransitionSubsystem` 是 GameInstance Subsystem，在蓝图中通过 **Get Game Instance Subsystem → SceneTransitionSubsystem → Open Map** 传入地图软引用。C++ 包含 `Scene/SceneTransitionSubsystem.h`，通过 `GameInstance->GetSubsystem<USceneTransitionSubsystem>()` 获取。
+
+- `OpenMap` 返回请求是否被接受，实际切换结果通过 `OnTransitionCompleted` / `OnTransitionFailed` 通知。
+- `IsTransitioning` 防止并发请求。重复请求会派发失败通知，但不会取消已经接受的切图。
+- `OnTransitionStarted` 表示请求已接受；完成通知表示地图加载和 MoviePlayer 已结束，不代表自定义业务初始化就绪。
+- 加载画面为纯 Slate + MoviePlayer，不依赖 UMG Tick。外观在 **Project Settings → Plugins → Scene Loading** 配置。背景在切图前同步解析，加载线程只使用已准备的 Slate 数据。
+- 仅处理通过本接口发起的本地非无缝切图。PIE 使用各自游戏视口的 Slate 加载页（先绘制后切图，阻塞时动画可能停顿），Standalone/发布包使用 MoviePlayer。地图与配置中的背景资源需要纳入 Cook 规则。不支持以此代替联机 ServerTravel，也不与其他 MoviePlayer 管理器争用加载画面。
+
+项目测试入口及运行方式见 [场景切换测试](../../Tests/SceneTransition/README.md)。测试代码和地图不属于插件。
+
 ProjectDistill 的运行时通用插件，代码从
 `E:\Unreal\PluginsDevProject\Plugins\ProjectPlugins` 迁移并适配 UE 5.9：
 
