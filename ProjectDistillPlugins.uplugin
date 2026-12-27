@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.0",
 	"FriendlyName": "ProjectDistillPlugins",
-	"Description": "ProjectDistill shared runtime utilities. Currently provides UConfigUtility / UFileUtility for reading and writing ProjectConfig ini files.",
+	"Description": "ProjectDistill shared runtime utilities: config/file helpers, Windows window helpers, common/hardware identity helpers, and HTTP(S) URL validation. Contains no license validation.",
 	"Category": "Other",
 	"CreatedBy": "",
 	"CreatedByURL": "",
