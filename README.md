@@ -7,13 +7,15 @@ ProjectDistill 的运行时通用插件，代码从
 - `UWindowUtility`：窗口置顶、系统消息框、按标题设置窗口位置/尺寸、调整 UE 窗口、模拟单击、将 UE 窗口带到前台。
 - `UCommonUtility`：编辑器模式判断、文本读取、硬件标识读取、UTF-8/十六进制转换、图片字节转纹理。
 - `UNetworkUtility`：HTTP(S) URL 校验。
+- `UZXingUtility`：基于 ZXing-C++ 的二维码生成，输出 `UTexture2D`（位于独立的 `ProjectDistillZXing` 模块）。
 
 **没有迁移授权功能**：本插件不包含 `ULicenseUtility`、授权内容解析/验签、授权文件、授权缓存、
 授权到期判断或联网校时，也没有任何授权检查入口。原 `LicenseUtility` 中读取硬件的两个功能
 `GetSystemMachineGuid()`、`GetMachineCode()` 已并入 `UCommonUtility`，只读硬件标识/生成特征码，
 不参与授权校验；`GetMacAddressInfo()`、`GetBOISInfo()`、`GetBaseBoardInfo()` 也保留。
 
-未迁移 BOS、ComfyUI、Quality、ZXing 等模块，也不依赖 ALS（AdvancedLoggingSystem）或 ZXing。
+未迁移 BOS、ComfyUI、Quality 等功能；ZXing 二维码生成已迁移为独立的 `ProjectDistillZXing` 模块（见下文）。
+本插件不依赖 ALS（AdvancedLoggingSystem）。
 
 ## 目录结构
 
@@ -22,24 +24,35 @@ Plugins/ProjectDistillPlugins/
 ├─ ProjectDistillPlugins.uplugin
 ├─ README.md
 ├─ ConfigUtility.md                      # 配置读写 API 说明
-└─ Source/ProjectDistillPlugins/
-   ├─ ProjectDistillPlugins.Build.cs
-   ├─ Public/
-   │  ├─ ProjectDistillPlugins.h         # 模块入口 + LogProjectDistillPlugins 日志类别
-   │  └─ Utility/
-   │     ├─ CommonUtility.h               # UCommonUtility（含硬件标识读取）
-   │     ├─ ConfigUtility.h               # UConfigUtility / EConfigOutcome
-   │     ├─ FileUtility.h                 # UFileUtility
-   │     ├─ NetworkUtility.h              # UNetworkUtility
-   │     └─ WindowUtility.h               # UWindowUtility
-   └─ Private/
-      ├─ ProjectDistillPlugins.cpp        # 启动时确保配置目录和默认配置文件存在
-      └─ Utility/
-         ├─ CommonUtility.cpp
-         ├─ ConfigUtility.cpp
-         ├─ FileUtility.cpp
-         ├─ NetworkUtility.cpp
-         └─ WindowUtility.cpp
+└─ Source/
+   ├─ ProjectDistillPlugins/
+   │  ├─ ProjectDistillPlugins.Build.cs
+   │  ├─ Public/
+   │  │  ├─ ProjectDistillPlugins.h      # 模块入口 + LogProjectDistillPlugins 日志类别
+   │  │  └─ Utility/
+   │  │     ├─ CommonUtility.h            # UCommonUtility（含硬件标识读取）
+   │  │     ├─ ConfigUtility.h            # UConfigUtility / EConfigOutcome
+   │  │     ├─ FileUtility.h              # UFileUtility
+   │  │     ├─ NetworkUtility.h           # UNetworkUtility
+   │  │     └─ WindowUtility.h            # UWindowUtility
+   │  └─ Private/
+   │     ├─ ProjectDistillPlugins.cpp     # 启动时确保配置目录和默认配置文件存在
+   │     └─ Utility/
+   │        ├─ CommonUtility.cpp
+   │        ├─ ConfigUtility.cpp
+   │        ├─ FileUtility.cpp
+   │        ├─ NetworkUtility.cpp
+   │        └─ WindowUtility.cpp
+   ├─ ProjectDistillZXing/
+   │  ├─ ProjectDistillZXing.Build.cs
+   │  ├─ Public/
+   │  │  └─ ZXingUtility.h                # UZXingUtility
+   │  └─ Private/
+   │     ├─ ProjectDistillZXingModule.cpp
+   │     └─ ZXingUtility.cpp
+   └─ ThirdParty/ZXing/                   # ZXing-C++ v2.3.0（Win64）
+      ├─ include/ZXing/                   # 第三方头文件
+      └─ lib/Win64/ZXing.lib              # 预编译静态库
 ```
 
 相关文件（插件外）：
@@ -54,6 +67,14 @@ Plugins/ProjectDistillPlugins/
 - Private：`ApplicationCore`、`ImageWrapper`、`OpenSSL`、`RHI`、`RenderCore`、`Slate`、`SlateCore`。
   - `OpenSSL` 仅用于机器特征码的 SHA-256 摘要；没有引入 `HTTP` / `Json` 等授权校验依赖。
 - Win64 系统库：`advapi32`、`kernel32`、`ole32`、`oleaut32`、`user32`、`wbemuuid`。
+
+`ProjectDistillZXing` 模块（ZXing 二维码生成）：
+
+- Public：`Core`、`CoreUObject`、`Engine`。
+- 仅支持 Win64；使用 C++20 并开启异常（`CppStandard = CppStandardVersion.Cpp20`、`bEnableExceptions = true`），
+  因此保持为独立模块，不把这些编译选项带到 `ProjectDistillPlugins` 主模块。
+- 链接随仓库提交的预编译静态库 `Source/ThirdParty/ZXing/lib/Win64/ZXing.lib`（ZXing-C++ v2.3.0），
+  头文件位于 `Source/ThirdParty/ZXing/include/ZXing`。
 
 ## 运行时行为
 
@@ -79,13 +100,15 @@ PublicDependencyModuleNames.Add("ProjectDistillPlugins");
 ```
 
 蓝图节点则不需要这一步，启用插件后直接搜索 `Config Utility`、`Common Utility`、
-`Window Utility`、`Network Utility` 分类下的节点即可。
+`Window Utility`、`Network Utility` 分类下的节点即可；二维码节点在 `ZXing|Generation` 分类下。
+调用 `UZXingUtility` 的 C++ 模块需要额外添加 `PublicDependencyModuleNames.Add("ProjectDistillZXing");`。
 
 ```cpp
 #include "Utility/ConfigUtility.h"
 #include "Utility/CommonUtility.h"
 #include "Utility/NetworkUtility.h"
 #include "Utility/WindowUtility.h"
+#include "ZXingUtility.h"
 
 // 配置
 FString PlayerName = UConfigUtility::GetDefaultConfigString(TEXT("Player"), TEXT("Name"), TEXT("Guest"));
@@ -119,6 +142,13 @@ if (UNetworkUtility::IsValidWebURL(TEXT("http://127.0.0.1:8188/api/prompt"))) { 
 if (!UCommonUtility::IsEditorMode())
 {
     UWindowUtility::SetWindowOnTop(true);
+}
+
+// 二维码：成功时 OutTexture 为新建的 Transient UTexture2D，由调用方持有
+UTexture2D* QRTexture = nullptr;
+if (UZXingUtility::GenerateQRCode(TEXT("https://example.com"), 256, 256, 4, QRTexture))
+{
+    // 使用 QRTexture
 }
 ```
 
@@ -179,6 +209,21 @@ if (!UCommonUtility::IsEditorMode())
 完整 API 说明见 `ConfigUtility.md`。要点：所有函数都是 `UBlueprintFunctionLibrary` 的
 `BlueprintPure` / `BlueprintCallable`，配置读写基于 `GConfig`，只在游戏线程调用。
 
+### ZXingUtility（二维码生成）
+
+头文件：`Source/ProjectDistillZXing/Public/ZXingUtility.h`。
+
+| 函数 | 说明 |
+| --- | --- |
+| `GenerateQRCode(Content, Width, Height, Margin, OutTexture)` | 以 UTF-8 编码内容生成二维码，返回是否成功；成功时 `OutTexture` 为新建的 Transient `UTexture2D`（`TF_Nearest`、sRGB），失败时为 `nullptr`。 |
+
+- `Width` / `Height` 即输出纹理尺寸，ZXing 会按二维码模块数取整模块像素并居中绘制；`Margin` 是
+  静区（quiet zone）的最小像素宽度（ZXing-cpp 的 margin 以像素计，不是模块数），实际静区会因
+  取整与居中略大。内容为空、宽高非正或生成异常时返回 `false` 并写错误日志。
+- 节点为 BlueprintCallable，分类 `ZXing|Generation`；请在游戏线程调用，返回的纹理由调用方持有并负责生命周期。
+- 依赖位于 `Source/ThirdParty/ZXing` 的 ZXing-C++ v2.3.0 头文件与 Win64 静态库；静态库通过
+  `.gitignore` 的白名单随源码一起提交。
+
 ## 使用注意
 
 1. **新文件会自动创建并真正落盘**：`Set*` 写入前会自动补齐缺失的父目录、创建空文件，并通过
@@ -202,6 +247,7 @@ if (!UCommonUtility::IsEditorMode())
 | 项目 | 旧 ProjectPlugins | 新 ProjectDistillPlugins |
 | --- | --- | --- |
 | 模块名 / API 宏 | `ProjectPlugins` / `PROJECTPLUGINS_API` | `ProjectDistillPlugins` / `PROJECTDISTILLPLUGINS_API` |
+| ZXing 模块 / API 宏 | `ProjectPluginsZXing` / `PROJECTPLUGINSZXING_API` | `ProjectDistillZXing` / `PROJECTDISTILLZXING_API` |
 | 日志 | ALS `JustLog`、`ProjectPluginsLog` | `UE_LOG(LogProjectDistillPlugins, ...)`，无 ALS 依赖 |
 | 蓝图类路径 | `/Script/ProjectPlugins.*` | `/Script/ProjectDistillPlugins.*` |
 | 函数 / 节点名称 | — | 保持旧命名（以各头文件为准），仅修正文档中提到的实现问题 |
@@ -209,7 +255,7 @@ if (!UCommonUtility::IsEditorMode())
 | 配置写入落盘 | 文件不存在时静默写失败；UE 5.9 下懒加载的外部 ini 不可保存 | `Set*` 自动建文件，`LoadFile` 建立可保存分支，实测可跨进程读回 |
 | 授权 | `ULicenseUtility`：验签、到期、机器码、时间校准 | 不迁移授权逻辑；只保留 `GetSystemMachineGuid` / `GetMachineCode` 到 `UCommonUtility` |
 | 硬件序列号 | 隐藏调用 `wmic.exe` | WMI COM 直接查询，不依赖已移除的 WMIC |
-| 图片依赖 | 含 `ProjectPluginsZXing`，`CommonUtility` 引用了未使用的 ZXing 头 | 不迁移 ZXing；仅保留图片字节转纹理功能 |
+| 图片 / 二维码 | `CommonUtility` 引用了未使用的 ZXing 头；`UZXingUtility` 在 `ProjectPluginsZXing` 模块 | `CommonUtility` 不再引用 ZXing；`UZXingUtility` 迁移到独立的 `ProjectDistillZXing` 模块，实现与 ZXing-C++ v2.3.0 静态库保持一致 |
 
 注意：旧 ProjectPlugins 里的 README 中 `NormalizeConfigIniPath`、`ConfigFileFlush`、`ReadIniByPathString`
 等名称是过时文档；本插件沿用当前代码里真实存在的 `NormalizeConfigPath`、`FlushConfig`、
