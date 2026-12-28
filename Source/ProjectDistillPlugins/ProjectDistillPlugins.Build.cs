@@ -14,7 +14,6 @@ public class ProjectDistillPlugins : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
-			"DeveloperSettings",
 		});
 
 		// 只在实现文件中使用：图片解码/纹理上传、Windows 窗口与 WMI 硬件查询。
@@ -22,7 +21,6 @@ public class ProjectDistillPlugins : ModuleRules
 		{
 			"ApplicationCore",
 			"ImageWrapper",
-			"MoviePlayer",
 			"OpenSSL",
 			"RHI",
 			"RenderCore",
