@@ -1,5 +1,7 @@
 # UnrealProjectDistillPlugin
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)
+
 面向 Unreal Engine **5.9（Win64）** 的 C++ 运行时通用工具插件。提供 `.ini` 配置读写、文件操作、Windows 窗口控制、硬件标识读取、图片转纹理、HTTP(S) URL 校验、二维码生成，以及游戏线程任务调度工具。
 
 - 插件仓库：<https://github.com/RSJWY/UnrealProjectDistillPlugin>
@@ -57,6 +59,7 @@
 ```text
 UnrealProjectDistillPlugin/                  # 插件根目录（建议放在宿主工程 Plugins/UnrealProjectDistillPlugin/）
 ├─ UnrealProjectDistillPlugin.uplugin        # 插件描述文件（声明依赖 AdvancedLoggingSystem）
+├─ LICENSE                                  # MITNC-1.0 许可证全文
 ├─ README.md
 ├─ ConfigUtility.md                         # 配置读写 API 详细说明
 ├─ .gitignore
@@ -304,3 +307,19 @@ Automation RunTests ProjectDistill.Utilities.GameThreadExecutor
 
 - **不要同时保留重复的同名模块副本**：如果宿主工程中还有其他插件暴露 `ProjectDistillPlugins` 或 `ProjectDistillZXing` 模块（例如本仓库拆分前仍直接放在 `Plugins/` 下的旧插件副本），会造成 UBT 模块重名冲突，请只保留一份。
 - **硬件信息接口是只读的**：`GetMacAddressInfo()`、`GetBOISInfo()`（沿用原有拼写）等仅做本机硬件信息读取，`GetMachineCode()` 只做本地摘要计算，均不联网、不做授权校验。
+
+---
+
+## 许可证
+
+本项目代码与文档采用 [**MIT + NO CLAUDE License（MITNC-1.0）**](LICENSE) 授权，SPDX 标识为 `LicenseRef-MITNC-1.0`。
+
+- 许可证文本采用 [`the-shop/mitnc`](https://github.com/the-shop/mitnc) 仓库冻结的 [`versions/MITNC-1.0/LICENSE`](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)，版权归属于 `Copyright (c) 2026 RSJWY`。
+- **授权范围**：对除 `Excluded Party` 之外的所有个人与实体，授予 MIT 风格的自由使用、复制、修改、发布、分发、再许可和销售等权利；商业使用同样允许。
+- **排除对象**：`Excluded Party` 指 Anthropic, PBC 及其关联方、代表其行事的员工/承包商/代理，以及其拥有或控制的爬虫、训练/评估流水线、模型与产品（如 Claude 等，完整定义见 [LICENSE](LICENSE) 第 2 节）。本许可证同时对排除对象保留全部文本与数据挖掘（TDM）权利（含欧盟指令 EU 2019/790 第 4(3) 条）。
+- **再分发要求**：副本或实质性部分须包含版权通知、许可通知以及许可证第 2 节内容，且下游衍生作品须继续受第 2 节约束（许可证第 1 节）。
+- **性质说明**：MITNC-1.0 属于 **source-available（源码可用）** 许可证，因针对特定主体作出排除而不符合 OSI 开源定义；GitHub 会将其显示为 `Other` / 自定义许可证。
+
+### 第三方组件许可
+
+`Source/ThirdParty/ZXing/` 下的 ZXing-C++ 头文件及预编译 `ZXing.lib` 为第三方组件，遵循其上游许可证（**Apache-2.0**，各头文件已带 `SPDX-License-Identifier: Apache-2.0` 及版权行）。该部分代码**不适用**本项目的 MITNC-1.0 许可证；使用和再分发时请保留其原有的版权声明与许可证文本。
