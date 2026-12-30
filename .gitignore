@@ -1,0 +1,31 @@
+# Unreal Engine plugin build artifacts & caches
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+
+# IDE / generated project files
+.vs/
+.idea/
+.vscode/
+*.sln
+*.slnx
+*.suo
+*.user
+*.opensdf
+*.sdf
+*.VC.db
+
+# Compiled binaries (keep bundled third-party prebuilt libs)
+*.dll
+*.pdb
+*.exp
+*.lib
+!Source/ThirdParty/ZXing/lib/Win64/ZXing.lib
+*.o
+*.obj
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

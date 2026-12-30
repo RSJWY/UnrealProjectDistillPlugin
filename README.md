@@ -15,20 +15,21 @@ ProjectDistill 的运行时通用插件，代码从
 不参与授权校验；`GetMacAddressInfo()`、`GetBOISInfo()`、`GetBaseBoardInfo()` 也保留。
 
 未迁移 BOS、ComfyUI、Quality 等功能；ZXing 二维码生成已迁移为独立的 `ProjectDistillZXing` 模块（见下文）。
-本插件不依赖 ALS（AdvancedLoggingSystem）。
+本插件依赖 `AdvancedLoggingSystem`（ALS）插件，`.uplugin` 已声明该插件依赖；所有日志统一通过 ALS 的 `JustLog` 宏输出。
 
 ## 目录结构
 
 ```
-Plugins/ProjectDistillPlugins/
-├─ ProjectDistillPlugins.uplugin
+UnrealProjectDistillPlugin/             # 作为子模块位于宿主工程 Plugins/UnrealProjectDistillPlugin/
+├─ UnrealProjectDistillPlugin.uplugin
 ├─ README.md
+├─ .gitignore
 ├─ ConfigUtility.md                      # 配置读写 API 说明
 └─ Source/
    ├─ ProjectDistillPlugins/
    │  ├─ ProjectDistillPlugins.Build.cs
    │  ├─ Public/
-   │  │  ├─ ProjectDistillPlugins.h      # 模块入口 + LogProjectDistillPlugins 日志类别
+   │  │  ├─ ProjectDistillPlugins.h      # 模块入口（FProjectDistillPluginsModule）
    │  │  └─ Utility/
    │  │     ├─ CommonUtility.h            # UCommonUtility（含硬件标识读取）
    │  │     ├─ ConfigUtility.h            # UConfigUtility / EConfigOutcome
@@ -58,19 +59,29 @@ Plugins/ProjectDistillPlugins/
 相关文件（插件外）：
 
 - `Config/ProjectConfig/ProjectConfig.ini`：项目运行时配置的默认文件（模板），随项目一起维护。
-- `ProjectDistill.uproject`：已启用 `ProjectDistillPlugins`。
+- `ProjectDistill.uproject`：已启用 `UnrealProjectDistillPlugin` 和 `AdvancedLoggingSystem`。
 - `Config/DefaultGame.ini`：`[Staging]` 中已把 `ProjectConfig.ini` 加入 `+DisallowedConfigFiles`。
+
+## 集成到宿主项目
+
+1. 确保宿主项目中已具备 `AdvancedLoggingSystem` 插件（如 `Plugins/AdvancedLoggingSystem`，或在引擎插件目录中）。
+2. 以子模块方式拉取本插件到 `Plugins/UnrealProjectDistillPlugin`：
+   `git submodule add -b main https://github.com/RSJWY/UnrealProjectDistillPlugin.git Plugins/UnrealProjectDistillPlugin`
+3. 在宿主 `.uproject` 的 `Plugins` 中启用 `UnrealProjectDistillPlugin`（`AdvancedLoggingSystem` 会由插件依赖自动启用，也可显式声明）。
+4. C++ 调用方在 `.Build.cs` 中依赖模块 `ProjectDistillPlugins` 或 `ProjectDistillZXing`（模块名未随插件改名而变化）。
 
 ## 模块依赖
 
-- Public：`Core`、`CoreUObject`、`Engine`（公共头文件使用 `UTexture2D` / `UTexture2DDynamic` 等类型）。
-- Private：`ApplicationCore`、`ImageWrapper`、`OpenSSL`、`RHI`、`RenderCore`、`Slate`、`SlateCore`。
+- 插件级依赖：`AdvancedLoggingSystem`（`.uplugin` `Plugins` 字段，自动启用并保证先于本插件加载）。
+- `ProjectDistillPlugins` Public：`Core`、`CoreUObject`、`Engine`（公共头文件使用 `UTexture2D` / `UTexture2DDynamic` 等类型）。
+- `ProjectDistillPlugins` Private：`ALS`、`ApplicationCore`、`ImageWrapper`、`OpenSSL`、`RHI`、`RenderCore`、`Slate`、`SlateCore`。
+  - `ALS` 用于在 `.cpp` 中通过 `JustLog` 输出日志（`ELogSeverity::Info` / `Warning` / `Error`）。
   - `OpenSSL` 仅用于机器特征码的 SHA-256 摘要；没有引入 `HTTP` / `Json` 等授权校验依赖。
 - Win64 系统库：`advapi32`、`kernel32`、`ole32`、`oleaut32`、`user32`、`wbemuuid`。
 
 `ProjectDistillZXing` 模块（ZXing 二维码生成）：
 
-- Public：`Core`、`CoreUObject`、`Engine`。
+- Public：`Core`、`CoreUObject`、`Engine`；Private：`ALS`。
 - 仅支持 Win64；使用 C++20 并开启异常（`CppStandard = CppStandardVersion.Cpp20`、`bEnableExceptions = true`），
   因此保持为独立模块，不把这些编译选项带到 `ProjectDistillPlugins` 主模块。
 - 链接随仓库提交的预编译静态库 `Source/ThirdParty/ZXing/lib/Win64/ZXing.lib`（ZXing-C++ v2.3.0），
@@ -248,7 +259,7 @@ if (UZXingUtility::GenerateQRCode(TEXT("https://example.com"), 256, 256, 4, QRTe
 | --- | --- | --- |
 | 模块名 / API 宏 | `ProjectPlugins` / `PROJECTPLUGINS_API` | `ProjectDistillPlugins` / `PROJECTDISTILLPLUGINS_API` |
 | ZXing 模块 / API 宏 | `ProjectPluginsZXing` / `PROJECTPLUGINSZXING_API` | `ProjectDistillZXing` / `PROJECTDISTILLZXING_API` |
-| 日志 | ALS `JustLog`、`ProjectPluginsLog` | `UE_LOG(LogProjectDistillPlugins, ...)`，无 ALS 依赖 |
+| 日志 | ALS `JustLog`、`ProjectPluginsLog` | ALS `JustLog`（依赖 `AdvancedLoggingSystem` 插件） |
 | 蓝图类路径 | `/Script/ProjectPlugins.*` | `/Script/ProjectDistillPlugins.*` |
 | 函数 / 节点名称 | — | 保持旧命名（以各头文件为准），仅修正文档中提到的实现问题 |
 | 配置目录 | `<项目>/Config/ProjectConfig/` | 相同 |
@@ -261,4 +272,4 @@ if (UZXingUtility::GenerateQRCode(TEXT("https://example.com"), 256, 256, 4, QRTe
 等名称是过时文档；本插件沿用当前代码里真实存在的 `NormalizeConfigPath`、`FlushConfig`、
 `SetFlushOnWrite`、`GetConfigString` 等命名。
 
-不要在本项目里同时启用旧的 `ProjectPlugins`：两个模块会有同名的 `UConfigUtility` / `UCommonUtility` 等类。
+不要在同一宿主工程里同时启用旧的 `ProjectPlugins` 与本插件：两个模块会有同名的 `UConfigUtility` / `UCommonUtility` 等类。

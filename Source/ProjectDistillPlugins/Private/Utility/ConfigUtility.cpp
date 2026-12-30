@@ -1,4 +1,5 @@
 #include "Utility/ConfigUtility.h"
+#include "ALS_Macro.h"
 #include "HAL/PlatformFileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/ConfigCacheIni.h"
@@ -20,14 +21,14 @@ bool UConfigUtility::Internal_TryGet(const FString& Path, const FString& Section
 	// 1. 检查 GConfig（关键路径，避免静默失败）
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][Internal_TryGet]: GConfig is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][Internal_TryGet]: GConfig is null")));
 		return false;
 	}
 
 	// 2. 参数校验
 	if (Path.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][Internal_TryGet]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *Path, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][Internal_TryGet]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *Path, *Section, *Key));
 		return false;
 	}
 
@@ -56,12 +57,12 @@ void UConfigUtility::Internal_Set(const FString& Path, const FString& Section, c
 	// 关键路径：写入前检查 GConfig
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][Internal_Set]: GConfig is null, write aborted"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][Internal_Set]: GConfig is null, write aborted")));
 		return;
 	}
 	if (Path.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][Internal_Set]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *Path, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][Internal_Set]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *Path, *Section, *Key));
 		return;
 	}
 
@@ -89,17 +90,17 @@ bool UConfigUtility::PrepareConfigFileForWrite(const FString& NormalizedPath)
 		IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
 		if (!PlatformFile.DirectoryExists(*Directory) && !PlatformFile.CreateDirectoryTree(*Directory))
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility] Failed to create config directory: %s"), *Directory);
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility] Failed to create config directory: %s"), *Directory));
 			return false;
 		}
 
 		if (!FFileHelper::SaveStringToFile(FString(), *NormalizedPath))
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility] Failed to create config file: %s"), *NormalizedPath);
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility] Failed to create config file: %s"), *NormalizedPath));
 			return false;
 		}
 
-		UE_LOG(LogProjectDistillPlugins, Log, TEXT("[ConfigUtility] Created new config file: %s"), *NormalizedPath);
+		JustLog(ELogSeverity::Info, FString::Printf(TEXT("[ConfigUtility] Created new config file: %s"), *NormalizedPath));
 	}
 
 	// UE 5.9：通过 GConfig->Find 懒加载的外部 ini 会被标记为 NoSave，之后的 Set/Flush 只会改内存、不落盘。
@@ -125,7 +126,7 @@ FString UConfigUtility::NormalizeConfigPath(const FString& ConfigFile)
 {
 	if (ConfigFile.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[ConfigUtility][NormalizeConfigPath]: Received empty ConfigFile"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[ConfigUtility][NormalizeConfigPath]: Received empty ConfigFile")));
 		return FString();
 	}
 
@@ -154,7 +155,7 @@ void UConfigUtility::FlushConfig(const FString& ConfigFile)
 	}
 	else
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][FlushConfig]: GConfig is null, cannot flush"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][FlushConfig]: GConfig is null, cannot flush")));
 	}
 }
 
@@ -184,7 +185,7 @@ FString UConfigUtility::GetConfigString(const FString& ConfigPath, const FString
 	else
 	{
 		// 与其他 Get* 行为保持一致：文件不存在时记录告警，返回默认值
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[ConfigUtility][GetConfigString]: File not found, using Default. Path: %s"), *SafePath);
+		JustLog(ELogSeverity::Warning, FString::Printf(TEXT("[ConfigUtility][GetConfigString]: File not found, using Default. Path: %s"), *SafePath));
 	}
 	return Default;
 }
@@ -230,20 +231,20 @@ TArray<FString> UConfigUtility::GetConfigArray(const FString& ConfigPath, const 
 	TArray<FString> Val;
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][GetConfigArray]: GConfig is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][GetConfigArray]: GConfig is null")));
 		return Val;
 	}
 
 	if (ConfigPath.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][GetConfigArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][GetConfigArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key));
 		return Val;
 	}
 
 	FString SafePath = NormalizeConfigPath(ConfigPath);
 	if (!FPaths::FileExists(SafePath))
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[ConfigUtility][GetConfigArray]: Config file not found: %s"), *SafePath);
+		JustLog(ELogSeverity::Warning, FString::Printf(TEXT("[ConfigUtility][GetConfigArray]: Config file not found: %s"), *SafePath));
 		return Val;
 	}
 	
@@ -259,20 +260,20 @@ TArray<FString> UConfigUtility::GetConfigSingleLineArray(const FString& ConfigPa
 	TArray<FString> Val;
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][GetConfigSingleLineArray]: GConfig is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][GetConfigSingleLineArray]: GConfig is null")));
 		return Val;
 	}
 
 	if (ConfigPath.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][GetConfigSingleLineArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][GetConfigSingleLineArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key));
 		return Val;
 	}
 
 	FString SafePath = NormalizeConfigPath(ConfigPath);
 	if (!FPaths::FileExists(SafePath))
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[ConfigUtility][GetConfigSingleLineArray]: Config file not found: %s"), *SafePath);
+		JustLog(ELogSeverity::Warning, FString::Printf(TEXT("[ConfigUtility][GetConfigSingleLineArray]: Config file not found: %s"), *SafePath));
 		return Val;
 	}
 
@@ -336,14 +337,14 @@ void UConfigUtility::TryGetConfigString(const FString& ConfigPath, const FString
 	// String 需强制转换函数指针或单独写逻辑，这里单独写以防编译器歧义
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][TryGetConfigString]: GConfig is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][TryGetConfigString]: GConfig is null")));
 		Outcome = EConfigOutcome::NotFound;
 		return;
 	}
 
 	if (ConfigPath.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][TryGetConfigString]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][TryGetConfigString]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key));
 		Outcome = EConfigOutcome::NotFound;
 		return;
 	}
@@ -394,14 +395,14 @@ void UConfigUtility::TryGetConfigArray(const FString& ConfigPath, const FString&
 {
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][TryGetConfigArray]: GConfig is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][TryGetConfigArray]: GConfig is null")));
 		Outcome = EConfigOutcome::NotFound;
 		return;
 	}
 
 	if (ConfigPath.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][TryGetConfigArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][TryGetConfigArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key));
 		Outcome = EConfigOutcome::NotFound;
 		return;
 	}
@@ -421,14 +422,14 @@ void UConfigUtility::TryGetConfigSingleLineArray(const FString& ConfigPath, cons
 {
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][TryGetConfigSingleLineArray]: GConfig is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][TryGetConfigSingleLineArray]: GConfig is null")));
 		Outcome = EConfigOutcome::NotFound;
 		return;
 	}
 
 	if (ConfigPath.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][TryGetConfigSingleLineArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][TryGetConfigSingleLineArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key));
 		Outcome = EConfigOutcome::NotFound;
 		return;
 	}
@@ -500,12 +501,12 @@ void UConfigUtility::SetConfigString(const FString& ConfigPath, const FString& S
 {
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][SetConfigString]: GConfig is null, write aborted"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][SetConfigString]: GConfig is null, write aborted")));
 		return;
 	}
 	if (ConfigPath.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][SetConfigString]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][SetConfigString]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key));
 		return;
 	}
 
@@ -556,12 +557,12 @@ void UConfigUtility::SetConfigArray(const FString& ConfigPath, const FString& Se
 {
 	if (!GConfig)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][SetConfigArray]: GConfig is null, write aborted"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[ConfigUtility][SetConfigArray]: GConfig is null, write aborted")));
 		return;
 	}
 	if (ConfigPath.IsEmpty() || Section.IsEmpty() || Key.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[ConfigUtility][SetConfigArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key);
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[ConfigUtility][SetConfigArray]: Invalid Parameters. Path:[%s], Section:[%s], Key:[%s]"), *ConfigPath, *Section, *Key));
 		return;
 	}
 

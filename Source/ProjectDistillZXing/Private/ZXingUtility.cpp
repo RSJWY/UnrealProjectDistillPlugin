@@ -1,4 +1,5 @@
 #include "ZXingUtility.h"
+#include "ALS_Macro.h"
 
 #include "Engine/Texture2D.h"
 
@@ -17,7 +18,7 @@ bool UZXingUtility::GenerateQRCode(FString Content, int32 Width, int32 Height, i
 
 	if (Content.IsEmpty() || Width <= 0 || Height <= 0)
 	{
-		UE_LOG(LogTemp, Error, TEXT("GenerateQRCode: invalid content or size"));
+		JustLog(ELogSeverity::Error, FString(TEXT("GenerateQRCode: invalid content or size")));
 		return false;
 	}
 
@@ -63,7 +64,7 @@ bool UZXingUtility::GenerateQRCode(FString Content, int32 Width, int32 Height, i
 	}
 	catch (const std::exception& e)
 	{
-		UE_LOG(LogTemp, Error, TEXT("ZXing Generation Error: %s"), UTF8_TO_TCHAR(e.what()));
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("ZXing Generation Error: %s"), UTF8_TO_TCHAR(e.what())));
 		return false;
 	}
 }

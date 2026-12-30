@@ -1,6 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Utility/CommonUtility.h"
+#include "ALS_Macro.h"
 
 #include "ProjectDistillPlugins.h"
 
@@ -66,7 +67,7 @@ namespace
 		const bool bShouldUninitialize = SUCCEEDED(InitResult);
 		if (FAILED(InitResult) && InitResult != RPC_E_CHANGED_MODE)
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] COM initialization failed: 0x%08X"), static_cast<uint32>(InitResult));
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] COM initialization failed: 0x%08X"), static_cast<uint32>(InitResult)));
 			return Result;
 		}
 
@@ -124,7 +125,7 @@ namespace
 				reinterpret_cast<LPVOID*>(&Locator));
 			if (FAILED(Hr))
 			{
-				UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Create WMI locator failed: 0x%08X"), static_cast<uint32>(Hr));
+				JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] Create WMI locator failed: 0x%08X"), static_cast<uint32>(Hr)));
 				break;
 			}
 
@@ -140,7 +141,7 @@ namespace
 				&Services);
 			if (FAILED(Hr))
 			{
-				UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Connect WMI namespace failed: 0x%08X"), static_cast<uint32>(Hr));
+				JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] Connect WMI namespace failed: 0x%08X"), static_cast<uint32>(Hr)));
 				break;
 			}
 
@@ -155,7 +156,7 @@ namespace
 				EOAC_NONE);
 			if (FAILED(Hr))
 			{
-				UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Set WMI proxy security failed: 0x%08X"), static_cast<uint32>(Hr));
+				JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] Set WMI proxy security failed: 0x%08X"), static_cast<uint32>(Hr)));
 				break;
 			}
 
@@ -169,7 +170,7 @@ namespace
 				&Enumerator);
 			if (FAILED(Hr))
 			{
-				UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] WMI query failed: 0x%08X"), static_cast<uint32>(Hr));
+				JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] WMI query failed: 0x%08X"), static_cast<uint32>(Hr)));
 				break;
 			}
 
@@ -177,7 +178,7 @@ namespace
 			Hr = Enumerator->Next(WBEM_INFINITE, 1, &Object, &Returned);
 			if (FAILED(Hr))
 			{
-				UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] WMI enumeration failed: 0x%08X"), static_cast<uint32>(Hr));
+				JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] WMI enumeration failed: 0x%08X"), static_cast<uint32>(Hr)));
 				break;
 			}
 			if (Returned == 0 || Object == nullptr)
@@ -196,12 +197,12 @@ namespace
 				}
 				else
 				{
-					UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[CommonUtility] WMI property '%s' is empty or not a string (variant type %u)"), PropertyName, static_cast<uint32>(Value.vt));
+					JustLog(ELogSeverity::Warning, FString::Printf(TEXT("[CommonUtility] WMI property '%s' is empty or not a string (variant type %u)"), PropertyName, static_cast<uint32>(Value.vt)));
 				}
 			}
 			else
 			{
-				UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Read WMI property '%s' failed: 0x%08X"), PropertyName, static_cast<uint32>(Hr));
+				JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] Read WMI property '%s' failed: 0x%08X"), PropertyName, static_cast<uint32>(Hr)));
 			}
 			::VariantClear(&Value);
 		}
@@ -222,7 +223,7 @@ namespace
 
 		if (ImageData.IsEmpty())
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Image data is empty"));
+			JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Image data is empty")));
 			return false;
 		}
 
@@ -230,20 +231,20 @@ namespace
 		const EImageFormat ImageFormat = ImageWrapperModule.DetectImageFormat(ImageData.GetData(), ImageData.Num());
 		if (ImageFormat == EImageFormat::Invalid)
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Unrecognized image format"));
+			JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Unrecognized image format")));
 			return false;
 		}
 
 		const TSharedPtr<IImageWrapper> ImageWrapper = ImageWrapperModule.CreateImageWrapper(ImageFormat);
 		if (!ImageWrapper.IsValid())
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Failed to create image wrapper"));
+			JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Failed to create image wrapper")));
 			return false;
 		}
 
 		if (!ImageWrapper->SetCompressed(ImageData.GetData(), ImageData.Num()))
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Failed to set compressed image data"));
+			JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Failed to set compressed image data")));
 			return false;
 		}
 
@@ -251,13 +252,13 @@ namespace
 		OutHeight = ImageWrapper->GetHeight();
 		if (OutWidth <= 0 || OutHeight <= 0)
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Invalid image dimensions: %dx%d"), OutWidth, OutHeight);
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("[CommonUtility] Invalid image dimensions: %dx%d"), OutWidth, OutHeight));
 			return false;
 		}
 
 		if (!ImageWrapper->GetRaw(ERGBFormat::BGRA, 8, OutRawData))
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Failed to decode image to BGRA"));
+			JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Failed to decode image to BGRA")));
 			return false;
 		}
 
@@ -276,7 +277,7 @@ FString UCommonUtility::ReadText(FString Path)
 	const FString FullPath = FPaths::ConvertRelativePathToFull(FPaths::SourceConfigDir() + Path);
 	if (!FFileHelper::LoadFileToString(Data, *FullPath))
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[CommonUtility] Failed to read text file: %s"), *FullPath);
+		JustLog(ELogSeverity::Warning, FString::Printf(TEXT("[CommonUtility] Failed to read text file: %s"), *FullPath));
 		return FString();
 	}
 	return Data;
@@ -518,7 +519,7 @@ UTexture2DDynamic* UCommonUtility::CreateTextureFromBytes(const TArray<uint8>& I
 {
 	if (!IsInGameThread())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] CreateTextureFromBytes must be called from the game thread"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] CreateTextureFromBytes must be called from the game thread")));
 		return nullptr;
 	}
 
@@ -533,7 +534,7 @@ UTexture2DDynamic* UCommonUtility::CreateTextureFromBytes(const TArray<uint8>& I
 	UTexture2DDynamic* Texture = UTexture2DDynamic::Create(Width, Height);
 	if (Texture == nullptr)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Failed to create dynamic texture"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Failed to create dynamic texture")));
 		return nullptr;
 	}
 
@@ -557,7 +558,7 @@ UTexture2D* UCommonUtility::ConvertBytesToTexture2D(const TArray<uint8>& ImageDa
 {
 	if (!IsInGameThread())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] ConvertBytesToTexture2D must be called from the game thread"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] ConvertBytesToTexture2D must be called from the game thread")));
 		return nullptr;
 	}
 
@@ -572,7 +573,7 @@ UTexture2D* UCommonUtility::ConvertBytesToTexture2D(const TArray<uint8>& ImageDa
 	UTexture2D* Texture = UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8);
 	if (Texture == nullptr)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Failed to create texture"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Failed to create texture")));
 		return nullptr;
 	}
 
@@ -582,7 +583,7 @@ UTexture2D* UCommonUtility::ConvertBytesToTexture2D(const TArray<uint8>& ImageDa
 	FTexturePlatformData* PlatformData = Texture->GetPlatformData();
 	if (PlatformData == nullptr || PlatformData->Mips.Num() == 0)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[CommonUtility] Texture has no platform mip data"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[CommonUtility] Texture has no platform mip data")));
 		return nullptr;
 	}
 

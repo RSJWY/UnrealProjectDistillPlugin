@@ -5,8 +5,6 @@
 #include "CoreMinimal.h"
 #include "Modules/ModuleInterface.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogProjectDistillPlugins, Log, All);
-
 /**
  * ProjectDistillPlugins 模块入口。
  * 模块加载（PostEngineInit）时确保运行时配置目录与默认配置文件存在。

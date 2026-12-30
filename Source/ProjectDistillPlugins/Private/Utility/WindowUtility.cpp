@@ -1,6 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Utility/WindowUtility.h"
+#include "ALS_Macro.h"
 
 #include "ProjectDistillPlugins.h"
 #include "Utility/CommonUtility.h"
@@ -21,34 +22,34 @@ void UWindowUtility::SetWindowOnTop(bool StayOnTop)
 {
 	if (UCommonUtility::IsEditorMode())
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] SetWindowOnTop is only available in game mode"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[WindowUtility] SetWindowOnTop is only available in game mode")));
 		return;
 	}
 
 	if (GEngine == nullptr || GEngine->GameViewport == nullptr)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] GEngine or GameViewport is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[WindowUtility] GEngine or GameViewport is null")));
 		return;
 	}
 
 	const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow();
 	if (!Window.IsValid())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] Game viewport window is not valid"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[WindowUtility] Game viewport window is not valid")));
 		return;
 	}
 
 	const TSharedPtr<FGenericWindow> NativeWindow = Window->GetNativeWindow();
 	if (!NativeWindow.IsValid())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] Failed to get native window pointer"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[WindowUtility] Failed to get native window pointer")));
 		return;
 	}
 
 	const HWND Handle = static_cast<HWND>(NativeWindow->GetOSWindowHandle());
 	if (Handle == nullptr)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] Failed to get OS window handle"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[WindowUtility] Failed to get OS window handle")));
 		return;
 	}
 
@@ -61,7 +62,7 @@ void UWindowUtility::SetWindowOnTop(bool StayOnTop)
 			0,
 			SWP_NOSIZE | SWP_NOMOVE))
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] SetWindowPos failed with error code: %lu"), static_cast<unsigned long>(::GetLastError()));
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[WindowUtility] SetWindowPos failed with error code: %lu"), static_cast<unsigned long>(::GetLastError())));
 	}
 }
 
@@ -75,30 +76,30 @@ void UWindowUtility::SetWindowPosition(FString Title, int32 X, int32 Y, int32 Wi
 {
 	if (UCommonUtility::IsEditorMode())
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] SetWindowPosition is only available in game mode"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[WindowUtility] SetWindowPosition is only available in game mode")));
 		return;
 	}
 	if (GEngine == nullptr || GEngine->GameViewport == nullptr)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] GEngine or GameViewport is null"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[WindowUtility] GEngine or GameViewport is null")));
 		return;
 	}
 	if (Title.IsEmpty() || Width <= 0 || Height <= 0)
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] Invalid SetWindowPosition arguments: Title='%s', Size=%dx%d"), *Title, Width, Height);
+		JustLog(ELogSeverity::Warning, FString::Printf(TEXT("[WindowUtility] Invalid SetWindowPosition arguments: Title='%s', Size=%dx%d"), *Title, Width, Height));
 		return;
 	}
 
 	const HWND Handle = ::FindWindowW(nullptr, *Title);
 	if (Handle == nullptr)
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] Window not found: %s"), *Title);
+		JustLog(ELogSeverity::Warning, FString::Printf(TEXT("[WindowUtility] Window not found: %s"), *Title));
 		return;
 	}
 
 	if (!::SetWindowPos(Handle, HWND_TOPMOST, X, Y, Width, Height, SWP_SHOWWINDOW))
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] SetWindowPos failed for '%s' with error code: %lu"), *Title, static_cast<unsigned long>(::GetLastError()));
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[WindowUtility] SetWindowPos failed for '%s' with error code: %lu"), *Title, static_cast<unsigned long>(::GetLastError())));
 		return;
 	}
 
@@ -108,32 +109,32 @@ void UWindowUtility::SetWindowPosition(FString Title, int32 X, int32 Y, int32 Wi
 		GameWindow->SetIndependentViewportSize(FVector2D(Width, Height));
 	}
 
-	UE_LOG(LogProjectDistillPlugins, Log, TEXT("[WindowUtility] Adjusted window '%s': pos [%d, %d], size [%d x %d]"), *Title, X, Y, Width, Height);
+	JustLog(ELogSeverity::Info, FString::Printf(TEXT("[WindowUtility] Adjusted window '%s': pos [%d, %d], size [%d x %d]"), *Title, X, Y, Width, Height));
 }
 
 void UWindowUtility::ResizeWindow(int32 WinX, int32 WinY, int32 ResX, int32 ResY)
 {
 	if (UCommonUtility::IsEditorMode())
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] ResizeWindow is only available in game mode"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[WindowUtility] ResizeWindow is only available in game mode")));
 		return;
 	}
 
 	UGameEngine* Engine = Cast<UGameEngine>(GEngine);
 	if (Engine == nullptr)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] GEngine is not a UGameEngine, cannot resize window"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[WindowUtility] GEngine is not a UGameEngine, cannot resize window")));
 		return;
 	}
 
 	const TSharedPtr<SWindow> Window = Engine->GameViewportWindow.Pin();
 	if (!Window.IsValid())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] Game viewport window is not valid, cannot resize window"));
+		JustLog(ELogSeverity::Error, FString(TEXT("[WindowUtility] Game viewport window is not valid, cannot resize window")));
 		return;
 	}
 
-	UE_LOG(LogProjectDistillPlugins, Log, TEXT("[WindowUtility] Adjusting game window: pos [%d, %d], size [%d x %d]"), WinX, WinY, ResX, ResY);
+	JustLog(ELogSeverity::Info, FString::Printf(TEXT("[WindowUtility] Adjusting game window: pos [%d, %d], size [%d x %d]"), WinX, WinY, ResX, ResY));
 	Window->ReshapeWindow(FVector2D(WinX, WinY), FVector2D(ResX, ResY));
 }
 
@@ -148,7 +149,7 @@ void UWindowUtility::SimMouseClickEvent()
 	const UINT InputCount = static_cast<UINT>(UE_ARRAY_COUNT(Inputs));
 	if (::SendInput(InputCount, Inputs, sizeof(INPUT)) != InputCount)
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("[WindowUtility] SendInput failed with error code: %lu"), static_cast<unsigned long>(::GetLastError()));
+		JustLog(ELogSeverity::Error, FString::Printf(TEXT("[WindowUtility] SendInput failed with error code: %lu"), static_cast<unsigned long>(::GetLastError())));
 	}
 }
 
@@ -156,28 +157,28 @@ void UWindowUtility::BringUEWindowToFront()
 {
 	if (UCommonUtility::IsEditorMode())
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] BringUEWindowToFront is only available in game mode"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[WindowUtility] BringUEWindowToFront is only available in game mode")));
 		return;
 	}
 
 	const TSharedPtr<SWindow> MainWindow = FSlateApplication::Get().GetActiveTopLevelWindow();
 	if (!MainWindow.IsValid())
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] Active top-level window not found"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[WindowUtility] Active top-level window not found")));
 		return;
 	}
 
 	const TSharedPtr<FWindowsWindow> NativeWindow = StaticCastSharedPtr<FWindowsWindow>(MainWindow->GetNativeWindow());
 	if (!NativeWindow.IsValid())
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] Failed to get native window handle"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[WindowUtility] Failed to get native window handle")));
 		return;
 	}
 
 	const HWND WindowHandle = static_cast<HWND>(NativeWindow->GetOSWindowHandle());
 	if (!::IsWindow(WindowHandle))
 	{
-		UE_LOG(LogProjectDistillPlugins, Warning, TEXT("[WindowUtility] Window handle is invalid"));
+		JustLog(ELogSeverity::Warning, FString(TEXT("[WindowUtility] Window handle is invalid")));
 		return;
 	}
 
@@ -199,5 +200,5 @@ void UWindowUtility::BringUEWindowToFront()
 		::AttachThreadInput(CurrentThreadId, WindowThreadId, Windows::FALSE);
 	}
 
-	UE_LOG(LogProjectDistillPlugins, Log, TEXT("[WindowUtility] Requested focus for the UE window"));
+	JustLog(ELogSeverity::Info, FString(TEXT("[WindowUtility] Requested focus for the UE window")));
 }

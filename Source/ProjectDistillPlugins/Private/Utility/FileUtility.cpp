@@ -2,6 +2,7 @@
 
 
 #include "Utility/FileUtility.h"
+#include "ALS_Macro.h"
 
 #include "ProjectDistillPlugins.h"
 #include "Utility/ConfigUtility.h"
@@ -41,11 +42,11 @@ bool UFileUtility::CreateCustomConfigFile(const FString& ConfigPath)
 	{
 		if (PlatformFile.CreateDirectoryTree(*DirTreePath))
 		{
-			UE_LOG(LogProjectDistillPlugins, Log, TEXT("Create Config DirTree Success: %s"), *DirTreePath);
+			JustLog(ELogSeverity::Info, FString::Printf(TEXT("Create Config DirTree Success: %s"), *DirTreePath));
 		}
 		else
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("Create Config DirTree Failed: %s"), *DirTreePath);
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("Create Config DirTree Failed: %s"), *DirTreePath));
 			return false;
 		}
 	}
@@ -56,18 +57,18 @@ bool UFileUtility::CreateCustomConfigFile(const FString& ConfigPath)
 		const FString DefaultContent = TEXT("");
 		if (FFileHelper::SaveStringToFile(DefaultContent, *FullConfigPath))
 		{
-			UE_LOG(LogProjectDistillPlugins, Log, TEXT("Create Config File Success: %s"), *FullConfigPath);
+			JustLog(ELogSeverity::Info, FString::Printf(TEXT("Create Config File Success: %s"), *FullConfigPath));
 			return true;
 		}
 		else
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("Create Config File Failed: %s"), *FullConfigPath);
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("Create Config File Failed: %s"), *FullConfigPath));
 			return false;
 		}
 	}
 	else
 	{
-		UE_LOG(LogProjectDistillPlugins, Log, TEXT("Config File Exists: %s"), *FullConfigPath);
+		JustLog(ELogSeverity::Info, FString::Printf(TEXT("Config File Exists: %s"), *FullConfigPath));
 		return true;
 	}
 }

@@ -1,14 +1,13 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "ProjectDistillPlugins.h"
+#include "ALS_Macro.h"
 
 #include "HAL/PlatformFileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Utility/ConfigUtility.h"
 #include "Utility/FileUtility.h"
-
-DEFINE_LOG_CATEGORY(LogProjectDistillPlugins);
 
 void FProjectDistillPluginsModule::StartupModule()
 {
@@ -25,7 +24,7 @@ void FProjectDistillPluginsModule::EnsureConfigFile()
 	const FString ConfigFileName = UConfigUtility::GetDefaultConfigFileName();
 	if (ConfigDir.IsEmpty() || ConfigFileName.IsEmpty())
 	{
-		UE_LOG(LogProjectDistillPlugins, Error, TEXT("Config Path or Config File Name is Empty"));
+		JustLog(ELogSeverity::Error, FString(TEXT("Config Path or Config File Name is Empty")));
 		return;
 	}
 
@@ -35,10 +34,10 @@ void FProjectDistillPluginsModule::EnsureConfigFile()
 	{
 		if (!PlatformFile.CreateDirectoryTree(*ConfigDir))
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("Create Config Dir Failed: %s"), *ConfigDir);
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("Create Config Dir Failed: %s"), *ConfigDir));
 			return;
 		}
-		UE_LOG(LogProjectDistillPlugins, Log, TEXT("Create Config Dir Success: %s"), *ConfigDir);
+		JustLog(ELogSeverity::Info, FString::Printf(TEXT("Create Config Dir Success: %s"), *ConfigDir));
 	}
 
 	const FString FullConfigPath = FPaths::Combine(ConfigDir, ConfigFileName);
@@ -48,16 +47,16 @@ void FProjectDistillPluginsModule::EnsureConfigFile()
 	{
 		if (FFileHelper::SaveStringToFile(FString(), *FullConfigPath))
 		{
-			UE_LOG(LogProjectDistillPlugins, Log, TEXT("Create Config File Success: %s"), *FullConfigPath);
+			JustLog(ELogSeverity::Info, FString::Printf(TEXT("Create Config File Success: %s"), *FullConfigPath));
 		}
 		else
 		{
-			UE_LOG(LogProjectDistillPlugins, Error, TEXT("Create Config File Failed: %s"), *FullConfigPath);
+			JustLog(ELogSeverity::Error, FString::Printf(TEXT("Create Config File Failed: %s"), *FullConfigPath));
 		}
 	}
 	else
 	{
-		UE_LOG(LogProjectDistillPlugins, Log, TEXT("Config File Exists: %s"), *FullConfigPath);
+		JustLog(ELogSeverity::Info, FString::Printf(TEXT("Config File Exists: %s"), *FullConfigPath));
 	}
 }
 

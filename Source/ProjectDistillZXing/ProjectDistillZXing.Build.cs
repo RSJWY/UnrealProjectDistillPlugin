@@ -24,7 +24,9 @@ public class ProjectDistillZXing : ModuleRules
 			}
 		);
 
-		// 第三方库位于 Plugins/ProjectDistillPlugins/Source/ThirdParty/ZXing。
+		PrivateDependencyModuleNames.Add("ALS");
+
+		// 第三方库位于本插件 Source/ThirdParty/ZXing。
 		string ThirdPartyPath = Path.GetFullPath(Path.Combine(ModuleDirectory, "..", "ThirdParty"));
 		string ZXingIncludePath = Path.Combine(ThirdPartyPath, "ZXing", "include");
 		string ZXingLibPath = Path.Combine(ThirdPartyPath, "ZXing", "lib", "Win64", "ZXing.lib");
